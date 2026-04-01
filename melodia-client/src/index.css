@@ -1,0 +1,204 @@
+@import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap');
+@import url('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css');
+
+:root {
+  --primary: #07071a;
+  --secondary: #111129;
+  --accent: #6c63ff;
+  --music-pink: #ff6b9d;
+  --music-cyan: #4ecdc4;
+  --music-gold: #ffd166;
+  --text: #e6e7ff;
+  --text-secondary: #9aa0c3;
+  --success: #28a745;
+  --danger: #dc3545;
+  --glass: rgba(255, 255, 255, 0.04);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system;
+  background: linear-gradient(135deg, var(--primary), #050515);
+  color: var(--text);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Cosmic Background */
+.cosmic-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -3;
+  background: radial-gradient(circle at 20% 30%,
+      rgba(108, 99, 255, 0.08) 0%,
+      transparent 35%),
+    radial-gradient(circle at 80% 70%,
+      rgba(255, 107, 157, 0.06) 0%,
+      transparent 40%),
+    linear-gradient(135deg, var(--primary), #050515);
+}
+
+.music-notes {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: -2;
+}
+
+.note {
+  position: absolute;
+  color: var(--music-pink);
+  font-size: 20px;
+  opacity: 0.15;
+  animation: floatNote 10s infinite ease-in-out;
+}
+
+.note-1 { top: 8%; left: 8%; animation-delay: 0s; }
+.note-2 { top: 65%; right: 12%; animation-delay: 3s; }
+.note-3 { bottom: 22%; left: 30%; animation-delay: 5s; }
+.note-4 { top: 40%; right: 25%; animation-delay: 7s; }
+
+@keyframes floatNote {
+  0%, 100% { transform: translateY(0) rotate(0); opacity: 0.15; }
+  50% { transform: translateY(-28px) rotate(8deg); opacity: 0.45; }
+}
+
+/* Auth Cards / Modals styled */
+.modal-card {
+  width: 100%;
+  max-width: 600px;
+  background: linear-gradient(180deg, var(--secondary), #0a0a1a);
+  border-radius: 16px;
+  padding: 2rem;
+  border: 1px solid rgba(108, 99, 255, 0.2);
+  position: relative;
+  z-index: 10;
+}
+
+.modal-title {
+  color: var(--music-gold);
+  font-size: 1.8rem;
+  margin-bottom: 1.5rem;
+  text-align: center;
+}
+
+/* Forms */
+.form-group {
+  margin-bottom: 1rem;
+}
+
+.form-group label {
+  display: block;
+  color: var(--text-secondary);
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+}
+
+.form-group input {
+  width: 100%;
+  padding: 0.8rem 1rem;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: var(--glass);
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.form-group input:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* Buttons */
+.btn {
+  padding: 0.7rem 1.5rem;
+  border-radius: 50px;
+  border: none;
+  cursor: pointer;
+  font-weight: 700;
+  transition: all 0.3s;
+  font-size: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.btn-primary {
+  background: linear-gradient(45deg, var(--accent), var(--music-pink));
+  color: white;
+  box-shadow: 0 10px 30px rgba(108, 99, 255, 0.2);
+}
+
+.btn-primary:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 15px 40px rgba(108, 99, 255, 0.3);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--music-cyan);
+  border: 2px solid rgba(78, 205, 196, 0.12);
+}
+
+.btn-ghost:hover {
+  background: rgba(78, 205, 196, 0.1);
+  border-color: var(--music-cyan);
+}
+
+.btn-outline {
+  background: transparent;
+  color: var(--accent);
+  border: 2px solid var(--accent);
+}
+
+.btn-outline:hover {
+  background: var(--accent);
+  color: white;
+}
+
+/* Dashboard Cards (Adapté du template admin) */
+.stat-card {
+  background: linear-gradient(135deg, rgba(108, 99, 255, 0.1), rgba(255, 107, 157, 0.05));
+  padding: 1.5rem;
+  border-radius: 12px;
+  border: 1px solid rgba(108, 99, 255, 0.1);
+}
+
+.content-card {
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 12px;
+  border: 1px solid rgba(108, 99, 255, 0.1);
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.badge {
+  padding: 0.3rem 0.8rem;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.badge-success { background: rgba(40, 167, 69, 0.2); color: var(--success); }
+.badge-warning { background: rgba(255, 193, 7, 0.2); color: #ffc107; }
+.badge-danger { background: rgba(220, 53, 69, 0.2); color: var(--danger); }
+.badge-admin { background: rgba(255, 107, 157, 0.2); color: var(--music-pink); }
+.badge-user { background: rgba(108, 99, 255, 0.2); color: var(--accent); }
+
+.spinner {
+  width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.3); border-radius: 50%; border-top-color: white; animation: spin 1s linear infinite;
+}
+
+@keyframes spin { 100% { transform: rotate(360deg); } }
