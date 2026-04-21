@@ -1,0 +1,241 @@
+
+
+
+— Document Confidentiel — Usage Académique Interne —
+
+1. Présentation Générale du Projet
+
+1.1 Contexte et Origine
+MELODIA est née d'un projet académique développé au premier semestre en PHP natif avec une architecture MVC simple. L'analyse du code existant révèle une base fonctionnelle solide — gestion des utilisateurs avec workflow d'approbation administratif, système d'authentification par email/mot de passe haché via password_hash(), interface d'administration pour la modération des comptes — mais dont l'architecture présente des limitations significatives pour une évolution vers une plateforme musicale complète.
+Dans sa nouvelle vision, MELODIA est une plateforme hybride à double vocation :
+E-Learning Musical : Cours de musique en ligne, tutoriels vidéo, formations instrumentales et théoriques
+E-Commerce Musical : Vente de morceaux, albums, partitions, instruments et accessoires musicaux
+
+1.2 Analyse du Projet Existant (PHP)
+L'étude approfondie du code PHP fourni a permis d'identifier les éléments suivants :
+
+1.3 Objectifs Stratégiques
+Migrer l'architecture PHP monolithique vers une API REST Express.js + frontend React.js (SPA découplée)
+Transformer MELODIA en plateforme duale : E-Learning musical ET E-Commerce de contenus musicaux
+Renforcer la sécurité : JWT avec refresh tokens, bcrypt, validation Joi/Zod, protection CSRF
+Mettre en place une architecture scalable avec séparation claire Backend/Frontend
+Intégrer un lecteur audio natif, un catalogue musical complet et un système de cours en ligne
+Livrer selon la méthodologie Agile Scrum avec 5 sprints de 2 semaines chacun
+
+1.4 Périmètre du Projet
+
+2. Besoins Fonctionnels
+
+2.1 Module Authentification & Gestion des Comptes
+2.1.1 Inscription
+L'utilisateur fournit : nom, prénom, email, mot de passe (min. 8 caractères, 1 majuscule, 1 chiffre), numéro de téléphone (optionnel)
+Validation temps réel côté client (React Hook Form + Zod) avant envoi
+Le mot de passe est haché via bcrypt (10 rounds) avant stockage — migration depuis password_hash() PHP
+Le compte est créé avec le statut "en_attente" — aucun accès avant approbation admin
+Message d'erreur explicite si l'email est déjà utilisé (code d'erreur MySQL 1062)
+Email de confirmation automatique envoyé après inscription (Nodemailer)
+2.1.2 Connexion & Authentification JWT
+Connexion par email + mot de passe — vérification bcrypt côté serveur Express
+Génération d'un access token JWT (expiration : 15 minutes) et d'un refresh token (expiration : 7 jours)
+Le statut du compte est vérifié avant connexion : refus si "en_attente" ou "refuse" avec message explicite
+Le token JWT est stocké en mémoire React (zustand store) — le refresh token en httpOnly cookie
+Déconnexion : invalidation du refresh token côté serveur + nettoyage du state client
+2.1.3 Gestion du Profil
+L'utilisateur peut consulter et modifier ses informations personnelles (nom, prénom, téléphone, avatar)
+Upload d'avatar : validation format (JPG/PNG/WEBP), limite 2MB, redimensionnement côté serveur (Sharp)
+Changement de mot de passe avec vérification de l'ancien mot de passe
+Historique d'écoute personnalisé accessible depuis le profil
+
+2.2 Module Administration
+Ce module reprend et améliore considérablement les fonctionnalités existantes de adminM.php, listeUtilisateurs.php, updateStatut.php et supprimerUtilisateur.php.
+2.2.1 Dashboard Administrateur
+Vue synthétique avec widgets statistiques : total utilisateurs, en attente, approuvés, refusés (migration directe de getStats.php → /api/admin/stats)
+Graphique d'évolution des inscriptions sur 30 jours (Recharts LineChart)
+Graphique de répartition des statuts (Recharts PieChart)
+Notifications temps réel des nouvelles inscriptions en attente (polling 30s)
+Accès rapide aux actions courantes depuis le dashboard
+2.2.2 Gestion des Utilisateurs
+Tableau paginé (20/page) de tous les utilisateurs avec : ID, nom, prénom, email, téléphone, statut, date d'inscription
+Filtres : par statut (en_attente / approuvé / refusé), par date, recherche par nom/email
+Actions : Approuver, Refuser, Supprimer (avec confirmation modale) — refactoring de updateStatut.php et supprimerUtilisateur.php
+Tri dynamique par colonnes (clicables) — order par dateInscription DESC par défaut
+Export CSV de la liste des utilisateurs
+Soft delete : les utilisateurs supprimés sont marqués deletedAt (pas de suppression physique)
+2.2.3 Gestion du Contenu Musical (Admin)
+CRUD complet des artistes : création, modification, suppression, upload photo
+CRUD complet des albums : titre, date de sortie, pochette, artiste associé
+CRUD complet des morceaux : titre, durée, fichier audio (MP3/WAV), album, artiste, genre, prix de vente
+CRUD complet des cours : titre, description, niveau (débutant/intermédiaire/avancé), instrument, vidéo, prix
+Gestion des catégories : genres musicaux, types d'instruments
+Modération des avis et commentaires utilisateurs
+
+2.3 Module Catalogue Musical & Streaming
+2.3.1 Catalogue
+Navigation par artiste, album, genre musical
+Page artiste : biographie, discographie complète, morceaux populaires, lien réseaux sociaux
+Page album : pochette, tracklist avec durée, bouton lecture complète
+Page morceau : métadonnées complètes, paroles (si disponibles), bouton ajout playlist/favori
+Système de filtrage multi-critères : genre, instrument, durée, popularité, nouveautés
+2.3.2 Lecteur Audio
+Lecteur audio persistant en bas de page (PlayerBar) — actif sur toutes les pages
+Contrôles : play/pause, précédent/suivant, barre de progression clicable, volume, muet
+Modes de lecture : lecture normale, répétition (morceau/playlist), aléatoire
+Affichage : pochette miniature, titre, artiste, durée totale/écoulée
+File d'écoute (queue) : visualisation et réordonnancement
+Persistance de l'état du lecteur entre les navigations (React Context + zustand)
+
+2.4 Module E-Learning Musical
+Catalogue de cours organisé par instrument (guitare, piano, batterie, solfège, etc.) et niveau
+Page cours : description détaillée, plan de la formation, niveau requis, durée totale, prix
+Lecture vidéo des leçons intégrée (lecteur HTML5 ou embed YouTube/Vimeo)
+Suivi de progression par cours : leçons complétées, pourcentage d'avancement
+Système de certificat de complétion (génération PDF basique)
+Section "Mes cours" : accès rapide aux cours achetés et en cours
+Exercices pratiques téléchargeables (PDF de partitions)
+Système d'avis et notes (1-5 étoiles) sur les cours
+
+2.5 Module E-Commerce
+Boutique musicale : vente de morceaux individuels, albums complets, cours, partitions
+Système de panier persistant (stocké en BDD pour les utilisateurs connectés)
+Processus d'achat simplifié : panier → résumé → paiement (simulation) → confirmation
+Historique des commandes avec détail des achats
+Bibliothèque personnelle : accès aux contenus achetés (téléchargement MP3, accès cours)
+Prix configurables par l'admin (gratuit / payant)
+Gestion des accès : contenu verrouillé pour les non-acheteurs (aperçu 30 secondes)
+
+2.6 Module Playlists, Favoris & Recherche
+2.6.1 Playlists
+Création de playlists personnelles : titre, description, visibilité (privée/publique)
+Ajout / retrait de morceaux, réordonnancement par drag-and-drop (dnd-kit)
+Lecture complète d'une playlist depuis le lecteur audio
+Limite : 50 playlists par utilisateur, 500 morceaux par playlist
+2.6.2 Favoris
+Bouton "cœur" sur chaque morceau, album, cours — toggle instantané (optimistic update)
+Page "Mes Favoris" avec onglets : Morceaux / Albums / Cours
+Tri des favoris par date d'ajout ou par nom
+2.6.3 Recherche Globale
+Barre de recherche persistante dans le header — debounce 300ms
+Recherche multi-entités : artistes, albums, morceaux, cours, genres
+Suggestions instantanées (dropdown) avec aperçu des résultats
+Page résultats complète avec filtres par catégorie
+Recherche côté serveur via LIKE SQL sur les champs indexés
+
+3. Besoins Non Fonctionnels
+
+3.1 Performance
+
+3.2 Sécurité
+
+3.3 Disponibilité & Fiabilité
+Disponibilité cible : 99% en phase académique (tolérance maintenance programmée)
+Gestion centralisée des erreurs Express (middleware errorHandler global)
+Error Boundaries React pour éviter les crashes complets de l'interface
+Journalisation des erreurs API (Morgan pour les logs HTTP, console.error pour les erreurs critiques)
+Validation stricte des données entrantes sur chaque endpoint (Joi ou Zod)
+
+3.4 Scalabilité & Maintenabilité
+Architecture en couches : Routes → Controllers → Services → Models (Sequelize) — séparation stricte des responsabilités
+Code documenté via JSDoc sur les fonctions critiques
+Variables d'environnement pour tous les paramètres de configuration (.env)
+Structure de projet standardisée (Airbnb style guide ESLint + Prettier)
+Migrations SQL versionnées pour l'évolution du schéma de BDD
+README complet avec procédures d'installation, scripts npm et variables requises
+
+3.5 Accessibilité & UX
+Interface responsive : mobile first, breakpoints à 768px et 1024px
+Dark mode / Light mode avec persistance dans localStorage
+Feedback utilisateur systématique : toast notifications (succès/erreur), spinners de chargement
+Formulaires avec messages d'erreur inline en temps réel
+Respect des contrastes WCAG AA (ratio minimum 4.5:1)
+Navigation clavier accessible (tabindex, focus visible)
+
+4. Architecture Technique Cible
+
+4.1 Vue d'Ensemble de l'Architecture
+
+4.2 Structure des Dossiers
+Backend (Express.js) :
+melodia-backend/ → racine du projet backend
+  src/config/ → configuration BDD, JWT, Multer, Nodemailer
+  src/controllers/ → authController, adminController, musicController, courseController, shopController
+  src/middleware/ → authMiddleware, adminMiddleware, errorHandler, rateLimiter
+  src/models/ → Utilisateur, Artiste, Album, Morceau, Cours, Playlist, Favori, Commande
+  src/routes/ → authRoutes, adminRoutes, musicRoutes, courseRoutes, shopRoutes, profileRoutes
+  src/services/ → emailService, uploadService
+  src/validators/ → schémas Zod/Joi pour chaque entité
+  uploads/ → fichiers audio et images uploadés
+  tests/ → fichiers de tests Jest/Supertest
+Frontend (React.js) :
+melodia-frontend/ → racine du projet frontend
+  src/api/ → axios instance + intercepteurs + fonctions d'appel API
+  src/components/ → composants réutilisables (PlayerBar, SearchBar, Modal, Toast...)
+  src/pages/ → Home, Login, Register, Catalogue, CourseDetail, Shop, Profile, Admin/
+  src/context/ → AuthContext, PlayerContext, CartContext
+  src/store/ → zustand stores (playerStore, authStore)
+  src/hooks/ → hooks personnalisés (useAuth, usePlayer, useDebounce)
+  src/utils/ → fonctions utilitaires (formatDuration, formatPrice...)
+
+4.3 Schéma de Base de Données MySQL
+
+5. Spécification des Endpoints API REST
+
+5.1 Authentification (/api/auth)
+
+5.2 Administration (/api/admin) — Auth Admin requis
+
+5.3 Musique, Cours & Commerce (/api/...)
+
+6. Découpage Agile — 5 Sprints
+
+Le projet suit la méthodologie Agile Scrum avec des sprints de 2 semaines chacun. Chaque sprint démarre par un Sprint Planning, inclut des daily stand-ups quotidiens, et se termine par une Sprint Review + Retrospective.
+
+Sprint 1 — Fondations & Authentification (Semaines 1-2)
+Objectif : Mettre en place toute l'infrastructure du projet, le système d'authentification JWT complet et la migration du module utilisateurs depuis PHP vers Express/React.
+Livrable Sprint 1 : Application fonctionnelle avec inscription, connexion JWT et déconnexion. Le frontend React communique avec l'API Express via Axios. La migration du module auth PHP → Express/React est complète.
+Sprint 2 — Module Administration Complet (Semaines 3-4)
+Objectif : Développer le panel d'administration complet — migration et amélioration de adminM.php, listeUtilisateurs.php, updateStatut.php, supprimerUtilisateur.php et getStats.php.
+Livrable Sprint 2 : Panel d'administration React complet — équivalent amélioré de adminM.php + listeUtilisateurs.php, avec graphiques, pagination, filtres et soft delete.
+
+Sprint 3 — Catalogue Musical & Lecteur Audio (Semaines 5-6)
+Objectif : Développer le module central de la plateforme — gestion du catalogue musical (artistes, albums, morceaux) avec lecteur audio persistant. C'est le coeur de MELODIA.
+Livrable Sprint 3 : Catalogue musical complet navigable avec artistes, albums et morceaux. Lecteur audio HTML5 persistant et fonctionnel dans le PlayerBar en bas de toutes les pages.
+Sprint 4 — E-Learning, E-Commerce & Fonctionnalités Avancées (Semaines 7-8)
+Objectif : Intégrer les deux piliers distinctifs de MELODIA — le module E-Learning (cours de musique) et le module E-Commerce (vente de contenus) — ainsi que playlists, favoris et recherche.
+Livrable Sprint 4 : Plateforme quasi-complète avec E-Learning (cours + leçons + progression), E-Commerce (boutique + panier + commandes), playlists, favoris et recherche globale fonctionnels.
+
+Sprint 5 — Finitions, Tests & Documentation (Semaines 9-10)
+Objectif : Polish visuel, optimisations de performance, implémentation des tests, documentation technique complète et préparation à la soutenance finale.
+Livrable Sprint 5 : Application MELODIA v2.0 finalisée, testée, documentée et prête pour la présentation de soutenance. API documentée Swagger, README complet, dark mode, tests Jest/RTL.
+
+7. User Stories Principales
+
+
+8. Analyse des Risques & Mitigations
+
+
+9. Definition of Done (DoD)
+
+Une User Story ou tâche est considérée "Done" uniquement si TOUS les critères suivants sont satisfaits :
+Le code est écrit et commité sur la branche feature correspondante (naming: feature/nom-fonctionnalite)
+Les tests unitaires associés (Jest/Supertest pour le backend, RTL pour le frontend) passent avec succès
+La fonctionnalité a été testée manuellement dans les navigateurs cibles (Chrome, Firefox)
+Le code a été revu (self-review ou pair review) et mergé sur la branche develop
+La validation des données (entrées API + formulaires React) est en place
+Les messages d'erreur et feedbacks utilisateur sont implémentés (toast, messages inline)
+L'interface est responsive et fonctionnelle sur mobile (375px) et desktop (1280px)
+La documentation JSDoc est mise à jour pour les nouvelles fonctions critiques
+Aucune régression n'a été introduite sur les fonctionnalités des sprints précédents
+
+10. Indicateurs de Succès
+
+10.1 Métriques Techniques (Objectifs Soutenance)
+
+11. Conclusion & Prochaines Étapes
+
+MELODIA v2.0 représente une transformation profonde d'un projet académique PHP en une plateforme professionnelle full-stack à double vocation : E-Learning musical et E-Commerce de contenus musicaux. L'analyse du code PHP existant a permis d'identifier clairement les éléments à migrer (10 fichiers PHP → architecture Express/React structurée) et les améliorations à apporter (soft delete, JWT, validation robuste, dark mode, tests automatisés).
+La feuille de route en 5 sprints Agile garantit une livraison incrémentale avec des jalons mesurables. Chaque sprint produit un livrable fonctionnel et démontrable, réduisant les risques de blocage en fin de projet.
+
+
+
+♪  MELODIA v2.0  ♪
+Cahier des Charges Technique et Fonctionnel — Avril 2026

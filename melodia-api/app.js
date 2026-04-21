@@ -6,6 +6,8 @@ const morgan = require('morgan');
 
 // Import des routes
 const authRoutes = require('./src/routes/authRoutes');
+const adminRoutes = require('./src/routes/adminRoutes');
+const musicRoutes = require('./src/routes/musicRoutes');
 
 // Import des middlewares
 const errorMiddleware = require('./src/middleware/errorMiddleware');
@@ -15,9 +17,13 @@ const PORT = process.env.PORT || 8000;
 
 // ============ MIDDLEWARES ============
 
-// CORS - autoriser uniquement le frontend
+// CORS - autoriser uniquement le frontend (et les ports alternatifs Vite)
 app.use(cors({
-  origin: process.env.CLIENT_URL || 'http://localhost:5173',
+  origin: [
+    process.env.CLIENT_URL || 'http://localhost:5173',
+    'http://localhost:5174',
+    'http://localhost:5175'
+  ],
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
   allowedHeaders: ['Content-Type', 'Authorization']
@@ -32,6 +38,9 @@ app.use(express.json());
 // Parser les données de formulaires
 app.use(express.urlencoded({ extended: true }));
 
+// Servir les fichiers statiques (uploads)
+app.use('/uploads', express.static('uploads'));
+
 // ============ ROUTES ============
 
 // Route de test / Health check
@@ -40,7 +49,7 @@ app.get('/', (req, res) => {
     success: true,
     message: 'API Melodia est en ligne 🎵',
     data: {
-      version: '1.0.0',
+      version: '2.0.0',
       environment: process.env.NODE_ENV
     }
   });
@@ -48,6 +57,12 @@ app.get('/', (req, res) => {
 
 // Routes d'authentification
 app.use('/api/auth', authRoutes);
+
+// Routes d'administration (Sprint 2)
+app.use('/api/admin', adminRoutes);
+
+// Routes musique / catalogue (Sprint 3)
+app.use('/api/music', musicRoutes);
 
 // Route 404
 app.use((req, res) => {
@@ -65,7 +80,7 @@ app.use(errorMiddleware);
 
 app.listen(PORT, () => {
   console.log(`\n🎵 ═══════════════════════════════════════`);
-  console.log(`   MELODIA API - Serveur démarré`);
+  console.log(`   MELODIA API v2.0 - Serveur démarré`);
   console.log(`   Port    : ${PORT}`);
   console.log(`   Env     : ${process.env.NODE_ENV}`);
   console.log(`   Client  : ${process.env.CLIENT_URL}`);
